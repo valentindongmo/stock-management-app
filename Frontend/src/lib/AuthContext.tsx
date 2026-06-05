@@ -1,23 +1,21 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import type { AuthUser } from './types';
+import { clearStoredAuthUser, getStoredAuthUser, setStoredAuthUser } from './authStorage';
 
 interface AuthCtx { user: AuthUser | null; login: (u: AuthUser) => void; logout: () => void; updateUser: (patch: Partial<AuthUser>) => void; }
 
 const Ctx = createContext<AuthCtx>(null!);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(() => {
-    try { return JSON.parse(localStorage.getItem('xav_user') ?? 'null'); }
-    catch { return null; }
-  });
+  const [user, setUser] = useState<AuthUser | null>(() => getStoredAuthUser());
 
   const login = (u: AuthUser) => {
-    localStorage.setItem('xav_user', JSON.stringify(u));
+    setStoredAuthUser(u);
     setUser(u);
   };
 
   const logout = () => {
-    localStorage.removeItem('xav_user');
+    clearStoredAuthUser();
     setUser(null);
   };
 
@@ -25,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(prev => {
       if (!prev) return prev;
       const updated = { ...prev, ...patch };
-      localStorage.setItem('xav_user', JSON.stringify(updated));
+      setStoredAuthUser(updated);
       return updated;
     });
   };

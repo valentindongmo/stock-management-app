@@ -15,7 +15,6 @@ import {
 } from '@mui/icons-material';
 import { alpha } from '@mui/material/styles';
 import AppLayout from '../layout/AppLayout';
-import Spinner from '../ui/Spinner';
 import { inventaireApi } from '../lib/api';
 import { fmt } from '../lib/utils';
 import { BRAND } from '../lib/theme';
@@ -271,7 +270,7 @@ export default function InventairePage() {
   const [mois, setMois]       = useState<VenteMois[]>([]);
   const [annees, setAnnees]   = useState<VenteAnnee[]>([]);
   const [stock, setStock]     = useState<StockProduit[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([
@@ -287,8 +286,6 @@ export default function InventairePage() {
     search ? stock.filter(p => p.produitType.toLowerCase().includes(search.toLowerCase()) || p.format?.toLowerCase().includes(search.toLowerCase()))
            : stock,
     [stock, search]);
-
-  if (loading) return <AppLayout title="Inventaire"><Spinner /></AppLayout>;
 
   const totalCA      = jours.reduce((s, r) => s + Number(r.montantTotal), 0);
   const totalVendu   = stock.reduce((s, p) => s + p.quantiteVendue, 0);

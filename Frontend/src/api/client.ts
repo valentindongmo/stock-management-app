@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearStoredAuthUser, getStoredAuthUser } from '../lib/authStorage';
 
 const client = axios.create({
   baseURL: 'http://localhost:5555',
@@ -6,11 +7,8 @@ const client = axios.create({
 });
 
 client.interceptors.request.use((config) => {
-  const user = localStorage.getItem('xav_user');
-  if (user) {
-    const { token } = JSON.parse(user);
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-  }
+  const user = getStoredAuthUser();
+  if (user?.token) config.headers.Authorization = `Bearer ${user.token}`;
   return config;
 });
 
@@ -18,8 +16,8 @@ client.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401) {
-      localStorage.removeItem('xav_user');
-      window.location.href = '/login';
+      clearStoredAuthUser();
+      if (window.location.pathname !== '/login') window.location.href = '/login';
     }
     return Promise.reject(err);
   }

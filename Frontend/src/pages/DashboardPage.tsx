@@ -17,7 +17,6 @@ import {
 } from 'recharts';
 import AppLayout from '../layout/AppLayout';
 import StatCard from '../component/StatCard';
-import Spinner from '../ui/Spinner';
 import { dashboardApi, inventaireApi } from '../lib/api';
 import { fmt, statutColor, statutLabel } from '../lib/utils';
 import { BRAND } from '../lib/theme';
@@ -28,6 +27,19 @@ import type { DashboardStats, VenteJour, VenteSemaine, VenteMois, VenteAnnee } f
 interface ChartPoint { label: string; montant: number; produits: number; factures: number; }
 
 type Periode = 'jour' | 'semaine' | 'mois' | 'annee';
+
+const emptyStats: DashboardStats = {
+  totalProduits: 0,
+  totalClients: 0,
+  totalFournisseurs: 0,
+  chiffreAffaires: 0,
+  facturesEnAttente: 0,
+  stockFaible: 0,
+  totalTaches: 0,
+  totalStagaires: 0,
+  facturesRecentes: [],
+  topProduits: [],
+};
 
 // ── Transformateurs ────────────────────────────────────────────────────────────
 const toJour     = (d: VenteJour[]):    ChartPoint[] => d.slice(-30).map(v => ({ label: v.date.slice(5).replace('-', '/'), montant: v.montantTotal, produits: v.nbProduitsVendus, factures: v.nbFactures }));
@@ -90,26 +102,36 @@ export default function DashboardPage() {
   const isAdmin = user?.role === 'ADMIN';
 
   // ── TOUS les hooks doivent être appelés avant tout return conditionnel ──
-  const [stats,     setStats]     = useState<DashboardStats | null>(null);
+  const [stats,     setStats]     = useState<DashboardStats>(emptyStats);
   const [jour,      setJour]      = useState<VenteJour[]>([]);
   const [semaine,   setSemaine]   = useState<VenteSemaine[]>([]);
   const [mois,      setMois]      = useState<VenteMois[]>([]);
   const [annee,     setAnnee]     = useState<VenteAnnee[]>([]);
-  const [loading,   setLoading]   = useState(true);
+  const [,          setLoading]   = useState(true);
   const [refreshing,setRefreshing]= useState(false);
   const [periode,   setPeriode]   = useState<Periode>('mois');
 
-  const loadData = (silent = false) => {
+  const loadData = async (silent = false) => {
     if (!silent) setLoading(true); else setRefreshing(true);
-    Promise.all([
-      dashboardApi.stats(),
-      inventaireApi.parJour(),
-      inventaireApi.parSemaine(),
-      inventaireApi.parMois(),
-      inventaireApi.parAnnee(),
-    ]).then(([s, j, sm, m, a]) => {
-      setStats(s); setJour(j); setSemaine(sm); setMois(m); setAnnee(a);
-    }).finally(() => { setLoading(false); setRefreshing(false); });
+    try {
+      const [s, j, sm, m, a] = await Promise.allSettled([
+        dashboardApi.stats(),
+        inventaireApi.parJour(),
+        inventaireApi.parSemaine(),
+        inventaireApi.parMois(),
+        inventaireApi.parAnnee(),
+      ]);
+
+      if (s.status === 'fulfilled') setStats(s.value);
+
+      setJour(j.status === 'fulfilled' ? j.value : []);
+      setSemaine(sm.status === 'fulfilled' ? sm.value : []);
+      setMois(m.status === 'fulfilled' ? m.value : []);
+      setAnnee(a.status === 'fulfilled' ? a.value : []);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   };
 
   useEffect(() => {
@@ -122,9 +144,6 @@ export default function DashboardPage() {
 
   // Secrétaire → dashboard dédié (APRÈS tous les hooks)
   if (!isAdmin) return <SecretaireDashboard />;
-
-  if (loading) return <AppLayout title="Dashboard"><Spinner /></AppLayout>;
-  if (!stats)  return <AppLayout title="Dashboard"><Typography>Erreur de chargement</Typography></AppLayout>;
 
   // Données du graphique selon la période
   const chartData: ChartPoint[] =

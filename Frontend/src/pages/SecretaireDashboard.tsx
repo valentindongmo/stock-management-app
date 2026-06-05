@@ -3,7 +3,6 @@ import { Box, Grid, Paper, Typography, Chip, Table, TableHead, TableRow, TableCe
 import { Description, People, TrendingUp, CheckBox } from '@mui/icons-material';
 import { alpha } from '@mui/material/styles';
 import AppLayout from '../layout/AppLayout';
-import Spinner from '../ui/Spinner';
 import { dashboardApi } from '../lib/api';
 import { fmt, statutColor, statutLabel } from '../lib/utils';
 import { BRAND } from '../lib/theme';
@@ -12,18 +11,31 @@ import { useAuth } from '../lib/AuthContext';
 import { usePermission } from '../lib/PermissionContext';
 import type { DashboardStats } from '../lib/types';
 
+const emptyStats: DashboardStats = {
+  totalProduits: 0,
+  totalClients: 0,
+  totalFournisseurs: 0,
+  chiffreAffaires: 0,
+  facturesEnAttente: 0,
+  stockFaible: 0,
+  totalTaches: 0,
+  totalStagaires: 0,
+  facturesRecentes: [],
+  topProduits: [],
+};
+
 export default function SecretaireDashboard() {
   const { user }         = useAuth();
   const { canView }      = usePermission();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<DashboardStats>(emptyStats);
+  const [, setLoading] = useState(true);
 
   useEffect(() => {
-    dashboardApi.stats().then(setStats).finally(() => setLoading(false));
+    dashboardApi.stats()
+      .then(setStats)
+      .catch(() => setStats(emptyStats))
+      .finally(() => setLoading(false));
   }, []);
-
-  if (loading) return <AppLayout title="Dashboard"><Spinner /></AppLayout>;
-  if (!stats)  return <AppLayout title="Dashboard"><Typography>Erreur</Typography></AppLayout>;
 
   return (
     <AppLayout title="Dashboard">

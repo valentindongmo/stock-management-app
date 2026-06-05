@@ -8,7 +8,6 @@ import { Shield, PersonOutlined, CheckCircleOutlined, SaveOutlined } from '@mui/
 import { alpha } from '@mui/material/styles';
 import AppLayout from '../layout/AppLayout';
 import PageHeader from '../component/PageHeader';
-import Spinner from '../ui/Spinner';
 import Toasts from '../ui/Toast';
 import { utilisateursApi, permissionsApi } from '../lib/api';
 import { useToast } from '../lib/useToast';
@@ -26,7 +25,7 @@ export default function GestionPermissionsPage() {
   const [users,     setUsers]     = useState<Utilisateur[]>([]);
   const [selectedId, setSelectedId] = useState<number | ''>('');
   const [perms,     setPerms]     = useState<PermMap>({});
-  const [loading,   setLoading]   = useState(true);
+  const [,          setLoading]   = useState(true);
   const [saving,    setSaving]    = useState(false);
 
   useEffect(() => {
@@ -88,8 +87,6 @@ export default function GestionPermissionsPage() {
 
   const selectedUser = users.find(u => u.id === selectedId);
   const nbPagesActives = Object.values(perms).filter(p => p.peutVoir).length;
-
-  if (loading) return <AppLayout title="Gestion des permissions"><Spinner /></AppLayout>;
 
   return (
     <AppLayout title="Gestion des permissions">
